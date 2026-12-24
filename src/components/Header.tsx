@@ -25,7 +25,7 @@ export default function Header() {
 
   return (
     <div
-      className="glass-header fixed top-0 left-0 right-0 z-50 px-4 pt-3 pb-2"
+      className="glass-header fixed top-0 left-0 right-0 z-50 px-4 pt-2 pb-1"
       style={{ maxWidth: "430px", margin: "0 auto" }}
     >
       <div className="flex items-center justify-between">
@@ -44,13 +44,11 @@ export default function Header() {
               Kuchalo
             </span>
           </div>
-          {/* Zambia flag colour stripes */}
-          <div className="flex gap-1 mt-1" style={{ paddingLeft: "2px" }}>
-            <span style={{ display: "block", height: "3px", width: "40px", borderRadius: "2px", background: "#3a7d44" }} />
-            <span style={{ display: "block", height: "3px", width: "32px", borderRadius: "2px", background: "#c8102e" }} />
-            <span style={{ display: "block", height: "3px", width: "24px", borderRadius: "2px", background: "#ef8c00" }} />
-            <span style={{ display: "block", height: "3px", width: "18px", borderRadius: "2px", background: "#1a1a1a" }} />
-          </div>
+          <img
+            src={`${import.meta.env.BASE_URL}images/flag.png`}
+            alt=""
+            style={{ display: "block", width: "200px", marginTop: "-8px", pointerEvents: "none", filter: "drop-shadow(0 0 1px rgba(255,255,255,0.6))" }}
+          />
         </div>
 
         <div style={{ position: "relative" }}>

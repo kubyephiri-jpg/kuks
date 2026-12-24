@@ -4,6 +4,7 @@ import { Heart, ChevronRight, ArrowLeft } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { useLocation } from "wouter";
 import Header from "@/components/Header";
+import RotatingText from "@/components/RotatingText";
 import BottomNav from "@/components/BottomNav";
 import GalleryModal from "@/components/GalleryModal";
 import { PROVINCES, PROVINCE_PLACES } from "@/data/zambia";
@@ -19,6 +20,16 @@ const GAP = 8;
 const STEP = CARD_W + GAP;
 const HIGHLIGHT_LEFT = 8;
 const AUTO_SLIDE_MS = 20000;
+const PITCH = [
+  "Planning to visit Zambia?",
+  "Don’t get stranded!",
+  "Book your stay in advance",
+  "Compare prices across many stays",
+  "In any province",
+  "Any city",
+  "Or any town you’d love to visit",
+  "Your Zambian stay starts here",
+];
 
 type Place = { id: string; name: string; tagline: string; img: string };
 
@@ -321,6 +332,13 @@ export default function Home() {
             onTouchEnd={handleTouchEnd}
             data-testid="carousel-container"
           >
+            <div style={{ position: "absolute", top: 12, left: 6, right: 10, textAlign: "center", pointerEvents: "none", zIndex: 11 }}>
+              <RotatingText
+                lines={PITCH}
+                ms={3000}
+                style={{ color: "#fff", fontSize: "1.3rem", fontWeight: 800, lineHeight: 1.2, textShadow: "0 2px 10px rgba(0,0,0,0.8)" }}
+              />
+            </div>
             <div
               className="province-highlight"
               style={{
@@ -381,7 +399,7 @@ export default function Home() {
                               boxShadow: "0 2px 8px rgba(0,0,0,0.35)", letterSpacing: "0.02em",
                             }}
                           >
-                            Book Now
+                            <RotatingText ms={2000} lines={["Book Now", "at stays", "in", prov.name]} />
                           </button>
                         )}
                         <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "10px" }}>
@@ -449,7 +467,7 @@ export default function Home() {
                               boxShadow: "0 2px 8px rgba(0,0,0,0.35)", letterSpacing: "0.02em",
                             }}
                           >
-                            Book Now
+                            <RotatingText ms={2000} lines={["Book Now", "at stays", "in", place.name]} />
                           </button>
                         )}
                         <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "8px" }}>
