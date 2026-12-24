@@ -4,6 +4,7 @@ import { collection, onSnapshot, orderBy, query, where } from "firebase/firestor
 import { CalendarCheck, Loader2, Users, X } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
+import { playSound } from "@/lib/sounds";
 
 interface PendingBooking {
   id: string;
@@ -17,6 +18,9 @@ interface PendingBooking {
   totalPrice: number;
   roomsRequested?: number;
   createdAt?: { seconds: number };
+  businessId: string;
+  status: string;
+  businessCheckedIn?: boolean;
   notificationMessage?: string;
 }
 
@@ -26,13 +30,15 @@ export default function GlobalBookingRequestListener() {
   const [processing, setProcessing] = useState<string | null>(null);
   const [error, setError] = useState("");
 
+  const [open, setOpen] = useState(true);
+
   useEffect(() => {
+    setPending([]);
     if (!user || user.role !== "business") return;
     try {
       const q = query(
         collection(db, "bookings"),
         where("businessId", "==", user.uid),
-        where("status", "==", "awaiting_business_response"),
         orderBy("createdAt", "desc"),
       );
       return onSnapshot(q, (snap) => {
@@ -47,14 +53,44 @@ export default function GlobalBookingRequestListener() {
     }
   }, [user]);
 
-  if (pending.length === 0) return null;
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const mine = user?.role === "business" ? pending.filter((b) => b.businessId === user.uid) : [];
+  const requests = mine.filter((b) => b.status === "awaiting_business_response");
+  const arrivals = mine
+    .filter((b) => b.status === "confirmed" && !b.businessCheckedIn && b.checkOut >= today)
+    .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+  const booking = requests[0] ?? arrivals[0];
+  const isRequest = requests.length > 0;
+  const count = isRequest ? requests.length : arrivals.length;
 
-  const booking = pending[0];
-  const nights = booking.nights ?? Math.max(1, Math.round(
-    (new Date(booking.checkOut).getTime() - new Date(booking.checkIn).getTime()) / 86400000,
-  ));
-  const partySize = (booking.numAdults ?? 1) + (booking.numChildren ?? 0);
+  // Ring until every request has been accepted or rejected.
+  useEffect(() => {
+    if (!isRequest) return;
+    setOpen(true);
+    return playSound("request", true);
+  }, [isRequest, booking?.id]);
 
+  // Slide up as soon as a request is accepted, and start up on reopen.
+  useEffect(() => { if (!isRequest) setOpen(false); }, [isRequest, booking?.id]);
+
+  if (!booking) return null;
+
+  const checkIn = async () => {
+    setError("");
+    setProcessing("checkin");
+    try {
+      const token = await firebaseUser?.getIdToken();
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/bookings/${booking.id}/checkin/confirm`, {
+        method: "POST", headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error();
+    } catch {
+      setError("Could not check in. Please try again.");
+    } finally {
+      setProcessing(null);
+    }
+  };
   const respond = async (decision: "confirmed" | "rejected") => {
     setError("");
     setProcessing(decision);
@@ -76,32 +112,31 @@ export default function GlobalBookingRequestListener() {
     }
   };
 
+  const nights = booking.nights ?? Math.max(1, Math.round(
+    (new Date(booking.checkOut).getTime() - new Date(booking.checkIn).getTime()) / 86400000,
+  ));
+  const partySize = (booking.numAdults ?? 1) + (booking.numChildren ?? 0);
+
   const modal = (
     <div
       style={{
-        position: "fixed", inset: 0, zIndex: 10000,
-        background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)",
-        display: "flex", alignItems: "flex-end", justifyContent: "center",
-        padding: "0 0 24px",
+        position: "fixed", top: 0, left: "50%", zIndex: 10000, width: "100%", maxWidth: 430,
+        maxHeight: "100dvh", display: "flex", flexDirection: "column",
+        background: "#0e140e", borderRadius: "0 0 20px 20px", boxShadow: "0 8px 40px rgba(0,0,0,0.7)",
+        transform: `translate(-50%, ${open ? "0px" : "calc(-100% + 36px + env(safe-area-inset-top, 0px))"})`,
+        transition: "transform 0.4s ease",
       }}
     >
-      <div
-        style={{
-          width: "100%", maxWidth: "430px",
-          background: "rgba(14,20,14,0.98)", border: "1px solid rgba(255,255,255,0.1)",
-          borderRadius: "20px 20px 20px 20px",
-          padding: "20px 20px 24px",
-        }}
-      >
+      <div style={{ overflowY: "auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 8px" }}>
         {/* Header */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#f5a623", boxShadow: "0 0 6px #f5a623" }} className="animate-pulse" />
-            <span style={{ color: "#fff", fontSize: "0.92rem", fontWeight: 700 }}>New Booking Request</span>
+            <span style={{ color: "#fff", fontSize: "0.92rem", fontWeight: 700 }}>{isRequest ? "New Booking Request" : "Accepted Booking"}</span>
           </div>
-          {pending.length > 1 && (
+          {count > 1 && (
             <span style={{ background: "rgba(245,166,35,0.15)", color: "#f5a623", fontSize: "0.65rem", fontWeight: 600, padding: "3px 8px", borderRadius: "20px" }}>
-              +{pending.length - 1} more
+              +{count - 1} more
             </span>
           )}
         </div>
@@ -140,6 +175,7 @@ export default function GlobalBookingRequestListener() {
           </p>
         )}
 
+        {isRequest ? (<>
         {/* Action buttons */}
         <div style={{ display: "flex", gap: "10px" }}>
           <button
@@ -173,10 +209,24 @@ export default function GlobalBookingRequestListener() {
           </button>
         </div>
 
-        <p style={{ color: "rgba(255,255,255,0.25)", fontSize: "0.62rem", textAlign: "center", marginTop: "8px" }}>
-          Rejecting will automatically refund the guest in full.
-        </p>
+        </>) : (
+          <button onClick={checkIn} disabled={!!processing || booking.checkIn > today}
+            style={{ width: "100%", height: 46, borderRadius: 12, border: "none", background: "#3a7d44", color: "#fff", fontWeight: 700, opacity: booking.checkIn > today ? 0.5 : 1 }}>
+            {booking.checkIn > today ? `Check in opens ${booking.checkIn}` : "Checked In"}
+          </button>
+        )}
       </div>
+      {/* Panel handle: tap or swipe */}
+      <button aria-label={open ? "Slide panel up" : "Pull panel down"}
+        onClick={() => setOpen(!open)}
+        onTouchStart={(e) => { e.currentTarget.dataset.y = String(e.touches[0].clientY); }}
+        onTouchEnd={(e) => {
+          const moved = e.changedTouches[0].clientY - Number(e.currentTarget.dataset.y);
+          if (Math.abs(moved) > 20) { e.preventDefault(); setOpen(moved > 0); }
+        }}
+        style={{ height: 36, flexShrink: 0, background: "none", border: "none", touchAction: "none", cursor: "pointer" }}>
+        <span style={{ display: "block", width: 48, height: 5, borderRadius: 3, background: "#7fd88a", margin: "0 auto" }} />
+      </button>
     </div>
   );
 

@@ -34,7 +34,7 @@ interface Booking {
 const tabs = [
   { key: "pending", label: "Pending" },
   { key: "confirmed", label: "Accepted" },
-  { key: "rejected", label: "Rejected" },
+  { key: "rejected", label: "Not available" },
   { key: "completed", label: "Completed" },
 ] as const;
 type Tab = typeof tabs[number]["key"];
@@ -113,14 +113,15 @@ export default function MyBookings() {
 
 function BookingCard({ booking, onOpen }: { booking: Booking; onOpen: () => void }) {
   const rejected = booking.status === "rejected";
-  const label = booking.status === "awaiting_payment" ? "Awaiting payment" : booking.status === "awaiting_business_response" ? "Awaiting business response" : booking.status[0]?.toUpperCase() + booking.status.slice(1);
+  const label = booking.status === "awaiting_payment" ? "Awaiting payment" : booking.status === "awaiting_business_response" ? "Awaiting business response" : booking.status === "rejected" ? "Not available" : booking.status[0]?.toUpperCase() + booking.status.slice(1);
   return <button onClick={onOpen} className="glass-card w-full text-left" style={{ padding: "14px", borderRadius: "16px", border: booking.guestSeenUpdate === false ? "1px solid rgba(245,166,35,0.65)" : undefined, cursor: "pointer" }}>
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0"><p style={{ color: "#fff", fontSize: "0.88rem", fontWeight: 700 }}>{booking.roomName ?? "Booking"}</p><p style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.7rem", marginTop: "3px" }}>{booking.checkIn} – {booking.checkOut}</p></div>
       <span style={{ color: rejected ? "#e05a5a" : "#7fd88a", fontSize: "0.68rem", fontWeight: 700, whiteSpace: "nowrap" }}>{label}</span>
     </div>
     <div style={{ display: "flex", justifyContent: "space-between", marginTop: "12px", paddingTop: "10px", borderTop: "1px solid rgba(255,255,255,0.07)" }}><span style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.7rem" }}>Total</span><span style={{ color: "#fff", fontSize: "0.84rem", fontWeight: 700 }}>K{booking.totalPrice?.toLocaleString()} ZMW</span></div>
-    {rejected && <p style={{ color: "#e05a5a", fontSize: "0.68rem", marginTop: "9px" }}>Booking declined — payment refunded in full{booking.paymentStatus === "refunded" ? "." : "."}</p>}
+    {booking.status === "awaiting_business_response" && <p style={{ color: "#f5a623", fontSize: "0.68rem", marginTop: "9px" }}>Your request may take up to 24 hours to be accepted.</p>}
+    {rejected && <p style={{ color: "#e05a5a", fontSize: "0.68rem", marginTop: "9px" }}>Room not available. Your payment is refunded in full.</p>}
   </button>;
 }
 
@@ -201,7 +202,7 @@ function BookingDetail({ booking, firebaseUser, savingSeen, onBack }: { booking:
       <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>{booking.status === "rejected" ? <XCircle size={20} color="#e05a5a" /> : booking.status === "completed" ? <CheckCircle2 size={20} color="#7fd88a" /> : <CalendarDays size={20} color="#7fd88a" />}<span style={{ color: "#fff", fontWeight: 700, fontSize: "0.95rem" }}>{booking.roomName ?? "Booking"}</span></div>
       <DetailRow label="Property" value={business?.businessName ?? "Loading property…"} />
       <DetailRow label="Address" value={business?.address ?? business?.province ?? "Loading address…"} />
-      <DetailRow label="Status" value={booking.status === "rejected" ? "Declined — refunded in full" : booking.status.replaceAll("_", " ")} />
+      <DetailRow label="Status" value={booking.status === "rejected" ? "Room not available — refunded in full" : booking.status.replaceAll("_", " ")} />
       <DetailRow label="Check-in" value={booking.checkIn ?? "—"} /><DetailRow label="Check-out" value={booking.checkOut ?? "—"} /><DetailRow label="Nights" value={String(booking.nights ?? "—")} /><DetailRow label="Total" value={`K${booking.totalPrice?.toLocaleString()} ZMW`} />
     </div>
     {canConfirmArrival && <button onClick={confirmArrival} disabled={checkingIn} style={{ width: "100%", height: "44px", borderRadius: "12px", background: checkingIn ? "rgba(58,125,68,0.35)" : "#3a7d44", border: "none", color: "#fff", fontWeight: 700, cursor: checkingIn ? "not-allowed" : "pointer" }}>{checkingIn ? "Confirming…" : "Confirm My Arrival"}</button>}

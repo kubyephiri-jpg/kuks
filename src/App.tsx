@@ -28,6 +28,7 @@ import EditRoom from "@/pages/business/EditRoom";
 import BookingPayment from "@/pages/BookingPayment";
 import MyBookings from "@/pages/MyBookings";
 import GlobalBookingRequestListener from "@/components/GlobalBookingRequestListener";
+import GuestBookingAlerts from "@/components/GuestBookingAlerts";
 import BusinessApprovalListener from "@/components/BusinessApprovalListener";
 import ContributorDashboard from "@/pages/contributor/Dashboard";
 import ContributorPlace from "@/pages/contributor/Place";
@@ -106,6 +107,7 @@ function App() {
           {/* Global booking-request listener: renders a portal modal for business users only */}
           <GlobalBookingRequestListener />
           <BusinessApprovalListener />
+          <GuestBookingAlerts />
         </WouterRouter>
         <Toaster />
       </TooltipProvider>
