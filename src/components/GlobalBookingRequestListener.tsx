@@ -29,6 +29,7 @@ export default function GlobalBookingRequestListener() {
   const [pending, setPending] = useState<PendingBooking[]>([]);
   const [processing, setProcessing] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [silenced, setSilenced] = useState<string | null>(null);
 
   const [open, setOpen] = useState(true);
 
@@ -56,7 +57,7 @@ export default function GlobalBookingRequestListener() {
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const mine = user?.role === "business" ? pending.filter((b) => b.businessId === user.uid) : [];
-  const requests = mine.filter((b) => b.status === "awaiting_business_response");
+  const requests = mine.filter((b) => b.status === "awaiting_business_response" && b.checkOut >= today);
   const arrivals = mine
     .filter((b) => b.status === "confirmed" && !b.businessCheckedIn && b.checkOut >= today)
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
@@ -64,12 +65,13 @@ export default function GlobalBookingRequestListener() {
   const isRequest = requests.length > 0;
   const count = isRequest ? requests.length : arrivals.length;
 
-  // Ring until every request has been accepted or rejected.
+  // Ring until the owner taps Accept or Reject.
   useEffect(() => {
-    if (!isRequest) return;
-    setOpen(true);
+    if (!isRequest || silenced === booking?.id) return;
     return playSound("request", true);
-  }, [isRequest, booking?.id]);
+  }, [isRequest, booking?.id, silenced]);
+
+  useEffect(() => { setError(""); if (isRequest) setOpen(true); }, [isRequest, booking?.id]);
 
   // Slide up as soon as a request is accepted, and start up on reopen.
   useEffect(() => { if (!isRequest) setOpen(false); }, [isRequest, booking?.id]);
@@ -94,6 +96,7 @@ export default function GlobalBookingRequestListener() {
   const respond = async (decision: "confirmed" | "rejected") => {
     setError("");
     setProcessing(decision);
+    setSilenced(booking.id);
     try {
       if (!user) throw new Error("You must be signed in.");
       const token = await firebaseUser?.getIdToken();
@@ -103,7 +106,10 @@ export default function GlobalBookingRequestListener() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ decision }),
       });
-      if (!response.ok) throw new Error("Action failed. Please try again.");
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(`Action failed (${response.status}): ${body?.message ?? body?.error ?? "please try again."}`);
+      }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Action failed. Please try again.";
       setError(msg);

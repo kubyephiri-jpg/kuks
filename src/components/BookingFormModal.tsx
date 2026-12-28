@@ -160,13 +160,13 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
           const key = import.meta.env.VITE_GEOAPIFY_KEY;
           const res = await fetch(`https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lon}&apiKey=${key}`);
           const data = await res.json();
-          const formatted: string = data.features?.[0]?.properties?.formatted ?? `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+          const formatted: string = data.features?.[0]?.properties?.formatted ?? "My current location";
           setOriginAddress(formatted);
           setGeoPickedAddress(formatted);
           setOriginLat(lat);
           setOriginLng(lon);
         } catch {
-          const fallback = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+          const fallback = "My current location";
           setOriginAddress(fallback);
           setGeoPickedAddress(fallback);
           setOriginLat(lat);
@@ -393,6 +393,7 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
               {locating ? "Detecting location…" : "Use my current location"}
             </button>
             <AddressAutocomplete
+              worldwide
               value={originAddress}
               onChange={(v) => { setOriginAddress(v); setOriginLat(undefined); setOriginLng(undefined); }}
               onSelect={handleAddressSelect}

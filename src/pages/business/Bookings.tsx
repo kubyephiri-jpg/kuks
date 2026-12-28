@@ -45,9 +45,8 @@ const statusStyle = (status: Booking["status"]) => {
   }
 };
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-
-const todayStr = () => new Date().toISOString().split("T")[0];
+// Local date, not UTC, so "today" is correct just after midnight.
+const todayStr = () => new Date().toLocaleDateString("en-CA");
 
 export default function BusinessBookings() {
   const { user, firebaseUser } = useAuth();
@@ -55,10 +54,12 @@ export default function BusinessBookings() {
   const [tab, setTab] = useState<Tab>("Today");
   const [checkingIn, setCheckingIn] = useState<string | null>(null);
   const [responding, setResponding] = useState<string | null>(null);
+  const [error, setError] = useState("");
 
   const respond = async (bookingId: string, decision: "confirmed" | "rejected") => {
     if (!firebaseUser) return;
     setResponding(`${bookingId}:${decision}`);
+    setError("");
     try {
       const token = await firebaseUser.getIdToken();
       const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/bookings/${bookingId}/respond`, {
@@ -66,9 +67,13 @@ export default function BusinessBookings() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ decision }),
       });
-      if (!response.ok) throw new Error("Unable to respond to booking.");
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(`Action failed (${response.status}): ${body?.message ?? body?.error ?? "please try again."}`);
+      }
     } catch (error) {
       console.error("bookingResponse error:", error);
+      setError(error instanceof Error ? error.message : "Action failed.");
     } finally {
       setResponding(null);
     }
@@ -89,22 +94,17 @@ export default function BusinessBookings() {
     }
   }, [user]);
 
-  const today = startOfDay(new Date());
+  const today = todayStr();
 
-  const filtered = useMemo(() => {
-    return bookings.filter((b) => {
-      const checkIn = startOfDay(new Date(b.checkIn));
-      const checkOut = startOfDay(new Date(b.checkOut));
-      if (tab === "Today") {
-        return checkIn.getTime() <= today.getTime() && today.getTime() <= checkOut.getTime();
-      }
-      if (tab === "Upcoming") {
-        return (b.status === "pending" || b.status === "confirmed" || b.status === "awaiting_business_response") && checkIn.getTime() > today.getTime();
-      }
-      // Past: all statuses, checkout before today
-      return checkOut.getTime() < today.getTime();
-    });
-  }, [bookings, tab, today]);
+  // Today: open requests + accepted stays due now. Upcoming: accepted, date still ahead.
+  // Past: successful stays only (both sides checked in).
+  const filtered = useMemo(() => bookings.filter((b) => {
+    const arrived = b.status === "completed" || b.status === "checked_in" || !!(b.guestCheckedIn && b.businessCheckedIn);
+    if (tab === "Past") return arrived;
+    if (arrived || b.checkOut < today) return false;
+    if (tab === "Upcoming") return b.status === "confirmed" && b.checkIn > today;
+    return b.status === "awaiting_business_response" || (b.status === "confirmed" && b.checkIn <= today);
+  }), [bookings, tab, today]);
 
   return (
     <div className="relative page-container" style={{ width: "100%", maxWidth: "430px", margin: "0 auto", overflow: "hidden" }}>
@@ -146,6 +146,7 @@ export default function BusinessBookings() {
         </div>
 
         <div className="px-4 flex flex-col gap-2.5">
+          {error && <p role="alert" style={{ color: "#e05a5a", fontSize: "0.72rem" }}>{error}</p>}
           {filtered.length === 0 ? (
             <div className="glass-card flex flex-col items-center text-center" style={{ padding: "32px 16px" }}>
               <CalendarClock size={28} style={{ color: "rgba(255,255,255,0.3)", marginBottom: "8px" }} />

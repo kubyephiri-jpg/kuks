@@ -18,6 +18,8 @@ interface Props {
   /** §8 — shows an inline "X" when the field has a value; clears the field (and any associated filter) on tap. */
   onClear?: () => void;
   externalPick?: string;
+  /** Search all countries, not only Zambia (e.g. where a guest is travelling from). */
+  worldwide?: boolean;
 }
 
 export default function AddressAutocomplete({
@@ -28,6 +30,7 @@ export default function AddressAutocomplete({
   inputStyle,
   onClear,
   externalPick,
+  worldwide,
 }: Props) {
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
@@ -71,7 +74,7 @@ export default function AddressAutocomplete({
       try {
         const url =
           `https://api.geoapify.com/v1/geocode/autocomplete` +
-          `?text=${encodeURIComponent(q)}&apiKey=${KEY}&filter=countrycode:zm&limit=5`;
+          `?text=${encodeURIComponent(q)}&apiKey=${KEY}${worldwide ? "" : "&filter=countrycode:zm"}&limit=5`;
         const res = await fetch(url, { signal: controller.signal });
         const data = await res.json();
 
