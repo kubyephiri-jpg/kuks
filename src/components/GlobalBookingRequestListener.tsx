@@ -110,7 +110,7 @@ export default function GlobalBookingRequestListener() {
       });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
-        throw new Error(`Action failed (${response.status}): ${body?.message ?? body?.error ?? "please try again."}`);
+        throw new Error(`Action failed (${response.status}) at ${response.url}: ${body?.message ?? body?.error ?? "please try again."}`);
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Action failed. Please try again.";
