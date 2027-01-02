@@ -1,3 +1,4 @@
+import { BACKEND_URL } from "@/lib/config";
 import { isOpenRequest } from "@/lib/bookingExpiry";
 import { useEffect, useMemo, useState } from "react";
 import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
@@ -63,7 +64,7 @@ export default function BusinessBookings() {
     setError("");
     try {
       const token = await firebaseUser.getIdToken();
-      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/bookings/${bookingId}/respond`, {
+      const response = await fetch(`${BACKEND_URL}/api/bookings/${bookingId}/respond`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ decision }),
@@ -212,7 +213,7 @@ export default function BusinessBookings() {
                         try {
                           if (!firebaseUser) throw new Error("You must be signed in.");
                           const token = await firebaseUser.getIdToken();
-                          const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/bookings/${b.id}/checkin/confirm`, {
+                          const response = await fetch(`${BACKEND_URL}/api/bookings/${b.id}/checkin/confirm`, {
                             method: "POST",
                             headers: { Authorization: `Bearer ${token}` },
                           });

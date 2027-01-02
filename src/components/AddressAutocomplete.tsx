@@ -1,3 +1,4 @@
+import { GEOAPIFY_KEY } from "@/lib/config";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, MapPin, X } from "lucide-react";
 
@@ -43,7 +44,7 @@ export default function AddressAutocomplete({
   // §1 — tracks the value that was just picked from the dropdown so the
   // effect below doesn't re-fetch/reopen suggestions for it.
   const lastPickedRef = useRef<string | null>(null);
-  const KEY = import.meta.env.VITE_GEOAPIFY_KEY ?? "";
+  const KEY = GEOAPIFY_KEY;
 
   useEffect(() => {
     const q = value.trim();

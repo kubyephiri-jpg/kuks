@@ -1,3 +1,4 @@
+import { BACKEND_URL } from "@/lib/config";
 import { isOpenRequest } from "@/lib/bookingExpiry";
 import { useEffect, useState } from "react";
 import ReactDOM from "react-dom";
@@ -84,7 +85,7 @@ export default function GlobalBookingRequestListener() {
     setProcessing("checkin");
     try {
       const token = await firebaseUser?.getIdToken();
-      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/bookings/${booking.id}/checkin/confirm`, {
+      const response = await fetch(`${BACKEND_URL}/api/bookings/${booking.id}/checkin/confirm`, {
         method: "POST", headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -102,7 +103,7 @@ export default function GlobalBookingRequestListener() {
       if (!user) throw new Error("You must be signed in.");
       const token = await firebaseUser?.getIdToken();
       if (!token) throw new Error("Your session has expired. Please sign in again.");
-      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/bookings/${booking.id}/respond`, {
+      const response = await fetch(`${BACKEND_URL}/api/bookings/${booking.id}/respond`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ decision }),

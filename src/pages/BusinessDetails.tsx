@@ -1,3 +1,4 @@
+import { GEOAPIFY_KEY } from "@/lib/config";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { Camera, Loader2, MapPin } from "lucide-react";
@@ -65,7 +66,7 @@ export default function BusinessDetails() {
     debounceRef.current = setTimeout(async () => {
       try {
         const res = await fetch(
-          `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(value)}&filter=countrycode:zm&apiKey=${import.meta.env.VITE_GEOAPIFY_KEY}`,
+          `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(value)}&filter=countrycode:zm&apiKey=${GEOAPIFY_KEY}`,
         );
         const data = await res.json();
         const results: AddressSuggestion[] = (data.features ?? []).map((f: any) => ({

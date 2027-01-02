@@ -1,3 +1,4 @@
+import { BACKEND_URL } from "@/lib/config";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { collection, doc, getDoc, onSnapshot, orderBy, query, updateDoc, where } from "firebase/firestore";
@@ -162,7 +163,7 @@ function BookingDetail({ booking, firebaseUser, savingSeen, onBack }: { booking:
     setCheckInError("");
     try {
       const token = await firebaseUser.getIdToken();
-      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/bookings/${booking.id}/checkin/confirm`, {
+      const response = await fetch(`${BACKEND_URL}/api/bookings/${booking.id}/checkin/confirm`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -179,7 +180,7 @@ function BookingDetail({ booking, firebaseUser, savingSeen, onBack }: { booking:
     setSaving(true); setError("");
     try {
       const token = await firebaseUser.getIdToken();
-      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/bookings/${booking.id}/edit`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(form) });
+      const response = await fetch(`${BACKEND_URL}/api/bookings/${booking.id}/edit`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(form) });
       if (!response.ok) { const body = await response.json().catch(() => null); throw new Error(body?.message ?? "Could not save booking changes."); }
       setEditing(false);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save booking changes."); } finally { setSaving(false); }

@@ -1,3 +1,4 @@
+import { BACKEND_URL } from "@/lib/config";
 import { useState } from "react";
 import { ArrowLeft, CreditCard, Eye, EyeOff, Loader2, Phone, Smartphone } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -34,12 +35,10 @@ export default function MobileMoneyCheckout({ bookingId, bookingPhone, totalPric
     if (!paymentPhone.trim()) { setError("Please enter your mobile money number."); return; }
     if (!/^\d{4,5}$/.test(pin)) { setError("Enter your 4–5 digit PIN."); return; }
 
-    if (!import.meta.env.VITE_BACKEND_URL) { setError("Setup problem: VITE_BACKEND_URL is not set on this site."); return; }
-
     setSubmitting(true);
     try {
       const token = await firebaseUser.getIdToken();
-      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/payments/initiate`, {
+      const response = await fetch(`${BACKEND_URL}/api/payments/initiate`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ bookingId, network, phone: paymentPhone.trim() }),

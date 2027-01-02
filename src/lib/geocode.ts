@@ -1,3 +1,4 @@
+import { GEOAPIFY_KEY } from "@/lib/config";
 // Geoapify-backed geocoding helpers used to auto-tag address/lat/lng onto
 // media and place/province docs when contributors upload photos or videos.
 
@@ -7,7 +8,7 @@ export interface GeocodeResult {
   lng: number;
 }
 
-const KEY = import.meta.env.VITE_GEOAPIFY_KEY ?? "";
+const KEY = GEOAPIFY_KEY;
 
 // §2.1 — filler words that add noise to geocoding queries without helping
 // match a real place (e.g. "the mighty Victoria Falls" -> "Victoria Falls").

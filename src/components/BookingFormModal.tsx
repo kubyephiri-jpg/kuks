@@ -1,3 +1,4 @@
+import { GEOAPIFY_KEY } from "@/lib/config";
 import { useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import { useLocation } from "wouter";
@@ -159,7 +160,7 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
       async (pos) => {
         const { latitude: lat, longitude: lon } = pos.coords;
         try {
-          const key = import.meta.env.VITE_GEOAPIFY_KEY;
+          const key = GEOAPIFY_KEY;
           // Exact spot, then street, then town, so the guest can pick the best wording.
           const found = await Promise.all(["", "&type=street", "&type=city"].map((type) =>
             fetch(`https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lon}${type}&apiKey=${key}`)
