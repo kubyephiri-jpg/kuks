@@ -1,3 +1,4 @@
+import { isOpenRequest } from "@/lib/bookingExpiry";
 import { useEffect, useMemo, useState } from "react";
 import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
 import { CalendarClock, CheckCircle2, X, Loader2 } from "lucide-react";
@@ -101,7 +102,7 @@ export default function BusinessBookings() {
   const filtered = useMemo(() => bookings.filter((b) => {
     const arrived = b.status === "completed" || b.status === "checked_in" || !!(b.guestCheckedIn && b.businessCheckedIn);
     if (tab === "Past") return arrived;
-    if (arrived || b.checkOut < today) return false;
+    if (arrived || b.checkOut < today || (b.status === "awaiting_business_response" && !isOpenRequest(b))) return false;
     if (tab === "Upcoming") return b.status === "confirmed" && b.checkIn > today;
     return b.status === "awaiting_business_response" || (b.status === "confirmed" && b.checkIn <= today);
   }), [bookings, tab, today]);

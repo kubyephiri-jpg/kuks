@@ -41,7 +41,13 @@ const queryClient = new QueryClient();
 
 function AnimatedRoutes() {
   const [location, navigate] = useLocation();
-  const { user, loading, previewingAsGuest } = useAuth();
+  const { user, firebaseUser, loading, previewingAsGuest } = useAuth();
+  const businessPage = location.startsWith("/business/");
+
+  // Business pages need a signed-in account.
+  useEffect(() => {
+    if (businessPage && !loading && !firebaseUser) navigate("/auth");
+  }, [businessPage, loading, firebaseUser, navigate]);
 
   useEffect(() => {
     if (loading || !user) return;
@@ -52,6 +58,16 @@ function AnimatedRoutes() {
     if (user.role === "business") navigate("/business/dashboard");
     else if (user.role === "contributor") navigate("/contributor");
   }, [loading, user, location, navigate, previewingAsGuest]);
+
+  // Never draw a business page before we know whose it is.
+  if (businessPage && !user) {
+    return (
+      <div style={{ height: "100%", display: "flex", flexDirection: "column", gap: 12, alignItems: "center", justifyContent: "center", color: "#fff", background: "#0d120e" }}>
+        <p>{loading ? "Loading your account…" : "Could not load your account."}</p>
+        {!loading && <button onClick={() => window.location.reload()} style={{ color: "#7fd88a" }}>Try again</button>}
+      </div>
+    );
+  }
 
   return (
     <AnimatePresence mode="wait">

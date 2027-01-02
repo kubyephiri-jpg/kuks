@@ -34,6 +34,8 @@ export default function MobileMoneyCheckout({ bookingId, bookingPhone, totalPric
     if (!paymentPhone.trim()) { setError("Please enter your mobile money number."); return; }
     if (!/^\d{4,5}$/.test(pin)) { setError("Enter your 4–5 digit PIN."); return; }
 
+    if (!import.meta.env.VITE_BACKEND_URL) { setError("Setup problem: VITE_BACKEND_URL is not set on this site."); return; }
+
     setSubmitting(true);
     try {
       const token = await firebaseUser.getIdToken();

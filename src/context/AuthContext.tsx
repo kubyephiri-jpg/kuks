@@ -85,7 +85,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       if (fbUser) {
         setFirebaseUser(fbUser);
-        const snap = await getDoc(doc(db, "users", fbUser.uid));
+        setLoading(true);
+        // After the phone has been asleep the network may not be back yet, so keep trying.
+        let snap;
+        for (let wait = 1000; !snap; wait = Math.min(wait * 2, 15000)) {
+          try {
+            snap = await getDoc(doc(db, "users", fbUser.uid));
+          } catch (err: any) {
+            console.error("Could not load profile:", err);
+            if (err?.code !== "unavailable" || auth.currentUser?.uid !== fbUser.uid) { setLoading(false); return; }
+            await new Promise((r) => setTimeout(r, wait));
+          }
+        }
         if (snap.exists()) {
           setUser({ uid: fbUser.uid, email: fbUser.email ?? "", ...snap.data() } as AppUser);
         } else {

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { collection, query, where, onSnapshot, orderBy, limit } from "firebase/firestore";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { Coins, TrendingUp, Clock, CheckCircle2, CalendarClock, WalletCards } from "lucide-react";
 import Header from "@/components/Header";
 import BusinessBottomNav from "@/components/BusinessBottomNav";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase";
+import { isOpenRequest } from "@/lib/bookingExpiry";
 
 interface Booking {
   id: string;
@@ -17,6 +18,8 @@ interface Booking {
   totalPrice: number;
   paymentStatus?: string;
   businessPayoutAmount?: number;
+  createdAt?: { toMillis?: () => number };
+  heldAt?: { toMillis?: () => number };
   releasedAt?: { seconds?: number; toDate?: () => Date } | string;
 }
 
@@ -39,7 +42,6 @@ const formatDateTime = (d: Date) => ({
 export default function BusinessDashboard() {
   const { user } = useAuth();
   const [, navigate] = useLocation();
-  const [bookings, setBookings] = useState<Booking[]>([]);
   const [statsBookings, setStatsBookings] = useState<Booking[]>([]);
   const [now, setNow] = useState(new Date());
 
@@ -50,35 +52,18 @@ export default function BusinessDashboard() {
 
   useEffect(() => {
     if (!user) return;
-    try {
-      const recentQuery = query(
-        collection(db, "bookings"),
-        where("businessId", "==", user.uid),
-        orderBy("createdAt", "desc"),
-        limit(5),
-      );
-      const statsQuery = query(
-        collection(db, "bookings"),
-        where("businessId", "==", user.uid),
-        orderBy("createdAt", "desc"),
-      );
-      const unsubRecent = onSnapshot(
-        recentQuery,
-        (snap) => setBookings(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Booking))),
-        (err) => { console.error("Recent bookings query failed:", err); setBookings([]); },
-      );
-      const unsubStats = onSnapshot(
-        statsQuery,
-        (snap) => setStatsBookings(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Booking))),
-        (err) => { console.error("Booking stats query failed:", err); setStatsBookings([]); },
-      );
-      return () => { unsubRecent(); unsubStats(); };
-    } catch {
-      setBookings([]);
-      setStatsBookings([]);
-      return undefined;
-    }
+    // Sorted here, so no Firestore index is needed.
+    return onSnapshot(
+      query(collection(db, "bookings"), where("businessId", "==", user.uid)),
+      (snap) => setStatsBookings(snap.docs
+        .map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) } as Booking))
+        .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0))),
+      (err) => console.error("Bookings query failed:", err),
+    );
   }, [user]);
+
+  // Recalculated every minute (with the clock), so lapsed requests drop off by themselves.
+  const bookings = statsBookings.filter((b) => isOpenRequest(b) || b.status === "confirmed" || b.status === "completed");
 
   const releasedBookings = statsBookings.filter((b) => b.paymentStatus === "released");
   const todayRevenue = releasedBookings
@@ -92,7 +77,7 @@ export default function BusinessDashboard() {
   const pendingPayout = statsBookings
     .filter((b) => b.paymentStatus === "paid_held")
     .reduce((sum, b) => sum + (b.businessPayoutAmount ?? 0), 0);
-  const pendingCount = statsBookings.filter((b) => b.status === "awaiting_business_response").length;
+  const pendingCount = statsBookings.filter(isOpenRequest).length;
   const acceptedCount = statsBookings.filter((b) => b.status === "confirmed").length;
 
   const { date, time } = formatDateTime(now);
@@ -111,8 +96,9 @@ export default function BusinessDashboard() {
 
       <Header />
 
-      <div className="page-scroll scrollbar-hide" style={{ position: "absolute", inset: 0, zIndex: 2, paddingTop: "82px", paddingBottom: "80px" }}>
-        <div className="px-4 mb-4">
+      <div style={{ position: "absolute", inset: 0, zIndex: 2, paddingTop: "82px", paddingBottom: "80px", display: "flex", flexDirection: "column" }}>
+        {/* Fixed: business name, date and time */}
+        <div className="px-4 mb-4" style={{ flexShrink: 0 }}>
           <h1 style={{ color: "#fff", fontSize: "1.5rem", fontWeight: 700, lineHeight: 1.25 }}>
             Welcome back,<br />{user?.businessName ?? "Your Business"}
           </h1>
@@ -126,6 +112,7 @@ export default function BusinessDashboard() {
           )}
         </div>
 
+        <div className="scrollbar-hide" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         {/* Stats */}
         <div className="px-4 mb-4 grid grid-cols-2 gap-2.5">
           <div className="glass-card" style={{ padding: "14px" }}>
@@ -199,11 +186,11 @@ export default function BusinessDashboard() {
               <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.65rem", marginTop: "2px" }}>New reservations will show up here</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2.5 scrollbar-hide" style={{ maxHeight: "260px", overflowY: "auto" }}>
               {bookings.map((b) => {
                 const { color, bg, label } = statusStyle(b.status);
                 return (
-                  <div key={b.id} data-testid={`card-booking-${b.id}`} className="glass-card flex items-center justify-between" style={{ padding: "12px" }}>
+                  <div key={b.id} data-testid={`card-booking-${b.id}`} className="glass-card flex items-center justify-between" style={{ padding: "12px", flexShrink: 0 }}>
                     <div>
                       <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.6rem", textTransform: "uppercase", letterSpacing: "0.03em" }}>Guest</p>
                       <p style={{ color: "#fff", fontSize: "0.82rem", fontWeight: 600 }}>{b.guestName}</p>
@@ -224,6 +211,7 @@ export default function BusinessDashboard() {
               })}
             </div>
           )}
+        </div>
         </div>
       </div>
 

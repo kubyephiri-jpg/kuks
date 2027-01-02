@@ -150,6 +150,8 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
   const handleClose = () => { persistDraft(); onClose(); };
 
   // ── Geolocation ────────────────────────────────────────────────────────────
+  const [nearby, setNearby] = useState<string[]>([]);
+
   const handleUseMyLocation = () => {
     if (!navigator.geolocation) { setError("Geolocation not supported on this device."); return; }
     setLocating(true);
@@ -158,9 +160,16 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
         const { latitude: lat, longitude: lon } = pos.coords;
         try {
           const key = import.meta.env.VITE_GEOAPIFY_KEY;
-          const res = await fetch(`https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lon}&apiKey=${key}`);
-          const data = await res.json();
-          const formatted: string = data.features?.[0]?.properties?.formatted ?? "My current location";
+          // Exact spot, then street, then town, so the guest can pick the best wording.
+          const found = await Promise.all(["", "&type=street", "&type=city"].map((type) =>
+            fetch(`https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lon}${type}&apiKey=${key}`)
+              .then((r) => r.json())
+              .then((d) => d.features?.[0]?.properties?.formatted as string | undefined)
+              .catch(() => undefined)));
+          const names = [...new Set(found.filter((n): n is string => !!n))];
+          if (!names.length) setError("Couldn't look up your address name. You can type it instead.");
+          setNearby(names);
+          const formatted = names[0] ?? "My current location";
           setOriginAddress(formatted);
           setGeoPickedAddress(formatted);
           setOriginLat(lat);
@@ -401,6 +410,17 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
               externalPick={geoPickedAddress}
               placeholder="Or type your city / address"
             />
+            {nearby.length > 1 && originAddress === geoPickedAddress && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 6 }}>
+                <span style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.65rem" }}>Suggested</span>
+                {nearby.filter((n) => n !== originAddress).map((n) => (
+                  <button key={n} type="button" onClick={() => { setOriginAddress(n); setGeoPickedAddress(n); }}
+                    style={{ textAlign: "left", padding: "8px 10px", borderRadius: 10, background: "rgba(255,255,255,0.07)", border: "none", color: "#fff", fontSize: "0.72rem" }}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Dates */}

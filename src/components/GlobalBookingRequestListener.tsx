@@ -1,3 +1,4 @@
+import { isOpenRequest } from "@/lib/bookingExpiry";
 import { useEffect, useState } from "react";
 import ReactDOM from "react-dom";
 import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
@@ -57,7 +58,7 @@ export default function GlobalBookingRequestListener() {
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const mine = user?.role === "business" ? pending.filter((b) => b.businessId === user.uid) : [];
-  const requests = mine.filter((b) => b.status === "awaiting_business_response" && b.checkOut >= today);
+  const requests = mine.filter((b) => isOpenRequest(b));
   const arrivals = mine
     .filter((b) => b.status === "confirmed" && !b.businessCheckedIn && b.checkOut >= today)
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
