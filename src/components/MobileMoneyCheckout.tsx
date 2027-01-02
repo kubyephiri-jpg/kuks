@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, CreditCard, Loader2, Phone, Smartphone } from "lucide-react";
+import { ArrowLeft, CreditCard, Eye, EyeOff, Loader2, Phone, Smartphone } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 type Network = "MTN_MOMO_ZMB" | "AIRTEL_OAPI_ZMB" | "ZAMTEL_ZMB";
@@ -24,6 +24,7 @@ export default function MobileMoneyCheckout({ bookingId, bookingPhone, totalPric
   const [useDifferentNumber, setUseDifferentNumber] = useState(false);
   const [paymentPhone, setPaymentPhone] = useState(bookingPhone ?? "");
   const [pin, setPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -43,7 +44,7 @@ export default function MobileMoneyCheckout({ bookingId, bookingPhone, totalPric
       });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
-        throw new Error(body?.message ?? "Payment failed. Please try again.");
+        throw new Error(`Payment failed (${response.status}): ${body?.message ?? body?.error ?? "please try again."}`);
       }
       onSuccess();
     } catch (e: unknown) {
@@ -80,7 +81,12 @@ export default function MobileMoneyCheckout({ bookingId, bookingPhone, totalPric
           <input type="tel" value={paymentPhone} onChange={(e) => setPaymentPhone(e.target.value)} readOnly={!useDifferentNumber} placeholder="+260 97X XXX XXX" style={{ flex: 1, background: "none", border: "none", outline: "none", color: "#fff", fontSize: "16px", fontFamily: "inherit" }} />
         </div>
         <label style={{ display: "block", color: "rgba(255,255,255,0.65)", fontSize: "0.7rem", marginTop: "12px", marginBottom: "6px" }}>Mobile money PIN</label>
-        <input type="password" inputMode="numeric" maxLength={5} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="4–5 digits" style={{ width: "100%", boxSizing: "border-box", height: "44px", padding: "0 12px", borderRadius: "12px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", color: "#fff", fontSize: "16px", outline: "none" }} />
+        <div style={{ position: "relative" }}>
+        <input type={showPin ? "text" : "password"} inputMode="numeric" maxLength={5} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="4–5 digits" style={{ width: "100%", boxSizing: "border-box", height: "44px", padding: "0 44px 0 12px", borderRadius: "12px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", color: "#fff", fontSize: "16px", outline: "none" }} />
+        <button type="button" onClick={() => setShowPin((v) => !v)} aria-label={showPin ? "Hide PIN" : "Show PIN"} style={{ position: "absolute", right: 0, top: 0, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: "rgba(255,255,255,0.6)", cursor: "pointer" }}>
+          {showPin ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+        </div>
         {/* TODO: confirm with Instacompay whether real STK push takes PIN in-app or pushes to the user's phone — if the latter, replace this step with a waiting screen instead of a PIN field. */}
       </div>
       <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "14px", padding: "14px", opacity: 0.5 }}>
