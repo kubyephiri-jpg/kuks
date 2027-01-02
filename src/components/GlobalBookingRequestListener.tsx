@@ -1,3 +1,4 @@
+import BusinessCancelAlert from "@/components/BusinessCancelAlert";
 import { BACKEND_URL } from "@/lib/config";
 import { isOpenRequest } from "@/lib/bookingExpiry";
 import { useEffect, useState } from "react";
@@ -21,6 +22,7 @@ interface PendingBooking {
   roomsRequested?: number;
   createdAt?: { seconds: number };
   businessId: string;
+  guestPhotoUrl?: string;
   status: string;
   businessCheckedIn?: boolean;
   notificationMessage?: string;
@@ -34,6 +36,7 @@ export default function GlobalBookingRequestListener() {
   const [silenced, setSilenced] = useState<string | null>(null);
 
   const [open, setOpen] = useState(true);
+  const [drag, setDrag] = useState<{ start: number; dy: number } | null>(null);
 
   useEffect(() => {
     setPending([]);
@@ -78,7 +81,7 @@ export default function GlobalBookingRequestListener() {
   // Slide up as soon as a request is accepted, and start up on reopen.
   useEffect(() => { if (!isRequest) setOpen(false); }, [isRequest, booking?.id]);
 
-  if (!booking) return null;
+  if (!booking) return <BusinessCancelAlert bookings={mine} user={firebaseUser} />;
 
   const checkIn = async () => {
     setError("");
@@ -131,8 +134,8 @@ export default function GlobalBookingRequestListener() {
         position: "fixed", top: 0, left: "50%", zIndex: 10000, width: "100%", maxWidth: 430,
         maxHeight: "100dvh", display: "flex", flexDirection: "column",
         background: "#0e140e", borderRadius: "0 0 20px 20px", boxShadow: "0 8px 40px rgba(0,0,0,0.7)",
-        transform: `translate(-50%, ${open ? "0px" : "calc(-100% + 36px + env(safe-area-inset-top, 0px))"})`,
-        transition: "transform 0.4s ease",
+        transform: `translate(-50%, calc(${open ? "0px" : "-100% + 36px + env(safe-area-inset-top, 0px)"} + ${drag?.dy ?? 0}px))`,
+        transition: drag ? "none" : "transform 0.3s ease",
       }}
     >
       <div style={{ overflowY: "auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 8px" }}>
@@ -154,9 +157,9 @@ export default function GlobalBookingRequestListener() {
           {booking.notificationMessage && <p style={{ color: "#7fd88a", fontSize: "0.78rem", lineHeight: 1.5, marginBottom: "12px" }}>{booking.notificationMessage}</p>}
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
             <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: "rgba(58,125,68,0.2)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <span style={{ color: "#7fd88a", fontSize: "0.75rem", fontWeight: 700 }}>
+              {booking.guestPhotoUrl ? <img src={booking.guestPhotoUrl} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} /> : <span style={{ color: "#7fd88a", fontSize: "0.75rem", fontWeight: 700 }}>
                 {booking.guestName.split(" ").filter(Boolean).slice(0, 2).map((n) => n[0]?.toUpperCase()).join("")}
-              </span>
+              </span>}
             </div>
             <div className="min-w-0 flex-1">
               <p style={{ color: "#fff", fontSize: "0.88rem", fontWeight: 700 }}>{booking.guestName}</p>
@@ -220,25 +223,31 @@ export default function GlobalBookingRequestListener() {
         </>) : (
           <button onClick={checkIn} disabled={!!processing || booking.checkIn > today}
             style={{ width: "100%", height: 46, borderRadius: 12, border: "none", background: "#3a7d44", color: "#fff", fontWeight: 700, opacity: booking.checkIn > today ? 0.5 : 1 }}>
-            {booking.checkIn > today ? `Check in opens ${booking.checkIn}` : "Checked In"}
+            {booking.checkIn > today ? `Check in opens ${booking.checkIn}` : "Check in"}
           </button>
         )}
       </div>
       {/* Panel handle: tap or swipe */}
       <button aria-label={open ? "Slide panel up" : "Pull panel down"}
-        onClick={() => setOpen(!open)}
-        onTouchStart={(e) => { e.currentTarget.dataset.y = String(e.touches[0].clientY); }}
-        onTouchEnd={(e) => {
-          const moved = e.changedTouches[0].clientY - Number(e.currentTarget.dataset.y);
-          if (Math.abs(moved) > 20) { e.preventDefault(); setOpen(moved > 0); }
+        // The panel follows the finger; a tap still toggles it.
+        onClick={(e) => { if (e.detail === 0) setOpen(!open); }}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setDrag({ start: e.clientY, dy: 0 }); }}
+        onPointerMove={(e) => { if (drag) setDrag({ ...drag, dy: open ? Math.min(0, e.clientY - drag.start) : Math.max(0, e.clientY - drag.start) }); }}
+        onPointerUp={(e) => {
+          if (!drag) return;
+          const moved = e.clientY - drag.start;
+          if (Math.abs(moved) < 8) setOpen(!open);
+          else if (Math.abs(drag.dy) > 60) setOpen(!open);
+          setDrag(null);
         }}
+        onPointerCancel={() => setDrag(null)}
         style={{ height: 36, flexShrink: 0, background: "none", border: "none", touchAction: "none", cursor: "pointer" }}>
         <span style={{ display: "block", width: 48, height: 5, borderRadius: 3, background: "#7fd88a", margin: "0 auto" }} />
       </button>
     </div>
   );
 
-  return ReactDOM.createPortal(modal, document.body);
+  return <>{ReactDOM.createPortal(modal, document.body)}<BusinessCancelAlert bookings={mine} user={firebaseUser} /></>;
 }
 
 // ─── Helper ────────────────────────────────────────────────────────────────────

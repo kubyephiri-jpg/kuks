@@ -34,6 +34,7 @@ export default function GuestBookingAlerts() {
   if (!item) return null;
   const many = (item.roomsRequested ?? 1) > 1;
   const message = item.status === "confirmed" ? "Your booking request was accepted."
+    : item.status === "cancelled" ? "The business cancelled your booking. You will get a full refund."
     : item.expired ? "The business did not respond in time. Your payment will be refunded."
     : item.status === "rejected" ? `${many ? "Rooms" : "Room"} not available. Your payment will be refunded.`
     : "The business cancelled your booking.";

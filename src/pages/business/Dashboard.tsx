@@ -75,7 +75,8 @@ export default function BusinessDashboard() {
     }, 0);
   const totalRevenue = releasedBookings.reduce((sum, b) => sum + (b.businessPayoutAmount ?? 0), 0);
   const pendingPayout = statsBookings
-    .filter((b) => b.paymentStatus === "paid_held")
+    // Money for accepted stays not yet paid out. Unanswered or cancelled requests are not counted.
+    .filter((b) => (b.status === "confirmed" && b.paymentStatus === "paid_held") || b.paymentStatus === "payout_pending" || b.paymentStatus === "payout_failed")
     .reduce((sum, b) => sum + (b.businessPayoutAmount ?? 0), 0);
   const pendingCount = statsBookings.filter(isOpenRequest).length;
   const acceptedCount = statsBookings.filter((b) => b.status === "confirmed").length;

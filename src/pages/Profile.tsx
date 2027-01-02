@@ -35,6 +35,7 @@ export default function Profile() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const handleLogout = async () => {
+    if (!window.confirm("Are you sure you want to log out?")) return;
     setLoggingOut(true);
     await signOut();
     navigate("/");

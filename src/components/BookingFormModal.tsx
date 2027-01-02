@@ -1,3 +1,4 @@
+import { cap } from "@/lib/cancel";
 import { GEOAPIFY_KEY } from "@/lib/config";
 import { useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom";
@@ -224,7 +225,7 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
         guestId: user.uid,
         businessId: business.uid,
         roomId: room.id,
-        guestName: fullName.trim(),
+        guestName: cap(fullName.trim()),
         roomName: room.name ?? "Room",
         checkIn: checkInDate,
         checkOut: checkOutDate,
@@ -233,17 +234,17 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
         status: "awaiting_payment",
         title,
         phone: phone.trim(),
-        email: email.trim() || null,
+        email: cap(email.trim()) || null,
         hasLuggage,
         hasChildren,
         numChildren: hasChildren ? numChildren : 0,
         numAdults,
         roomsRequested: effectiveRooms,
         recommendationMessage,
-        originAddress: originAddress.trim(),
+        originAddress: cap(originAddress.trim()),
         ...(originLat !== undefined ? { originLat } : {}),
         ...(originLng !== undefined ? { originLng } : {}),
-        specialRequests: specialRequests.trim() || null,
+        specialRequests: cap(specialRequests.trim()) || null,
         pricePerNight,
         currency: "ZMW",
         platformFeePct: PLATFORM_FEE_PCT,
@@ -336,7 +337,7 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
 
           {/* Full Name */}
           <Field label="Full Name *">
-            <TextInput value={fullName} onChange={setFullName} placeholder="e.g. Chanda Mwale" />
+            <TextInput value={cap(fullName)} onChange={setFullName} placeholder="e.g. Chanda Mwale" />
           </Field>
 
           {/* Phone */}
@@ -346,7 +347,7 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
 
           {/* Email */}
           <Field label="Email (optional)">
-            <TextInput value={email} onChange={setEmail} placeholder="you@example.com" type="email" />
+            <TextInput value={cap(email)} onChange={setEmail} placeholder="you@example.com" type="email" />
           </Field>
 
           {/* Luggage */}
@@ -404,7 +405,7 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
             </button>
             <AddressAutocomplete
               worldwide
-              value={originAddress}
+              value={cap(originAddress)}
               onChange={(v) => { setOriginAddress(v); setOriginLat(undefined); setOriginLng(undefined); }}
               onSelect={handleAddressSelect}
               onClear={() => { setOriginAddress(""); setOriginLat(undefined); setOriginLng(undefined); }}
@@ -493,7 +494,7 @@ export default function BookingFormModal({ room, business, onClose }: Props) {
           <div>
             <Label>Special Requests (optional)</Label>
             <textarea
-              value={specialRequests}
+              value={cap(specialRequests)}
               onChange={(e) => setSpecialRequests(e.target.value)}
               placeholder="Allergies, accessibility needs, early check-in, etc."
               rows={3}

@@ -1,3 +1,4 @@
+import BusinessCardExtras from "@/components/BusinessCardExtras";
 import { BACKEND_URL } from "@/lib/config";
 import { isOpenRequest } from "@/lib/bookingExpiry";
 import { useEffect, useMemo, useState } from "react";
@@ -54,7 +55,6 @@ export default function BusinessBookings() {
   const { user, firebaseUser } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [tab, setTab] = useState<Tab>("Today");
-  const [checkingIn, setCheckingIn] = useState<string | null>(null);
   const [responding, setResponding] = useState<string | null>(null);
   const [error, setError] = useState("");
 
@@ -158,9 +158,6 @@ export default function BusinessBookings() {
             filtered.map((b) => {
               const { color, bg, border, label } = statusStyle(b.status);
               const nights = b.nights ?? Math.max(1, Math.round((new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime()) / 86400000));
-              const isCheckInDay = b.checkIn === todayStr();
-              const canConfirmArrival = b.status === "confirmed" && isCheckInDay && !b.businessCheckedIn;
-              const isProcessing = checkingIn === b.id;
               const isResponding = b.status === "awaiting_business_response";
               const origin = b.originAddress?.split(",").pop()?.trim() || "—";
               return (
@@ -204,39 +201,7 @@ export default function BusinessBookings() {
                        </button>
                      </div>
                    )}
-                  {/* Confirm Guest Arrival button — shown on check-in day for confirmed bookings */}
-                  {canConfirmArrival && (
-                    <button
-                      disabled={isProcessing}
-                      onClick={async () => {
-                        setCheckingIn(b.id);
-                        try {
-                          if (!firebaseUser) throw new Error("You must be signed in.");
-                          const token = await firebaseUser.getIdToken();
-                          const response = await fetch(`${BACKEND_URL}/api/bookings/${b.id}/checkin/confirm`, {
-                            method: "POST",
-                            headers: { Authorization: `Bearer ${token}` },
-                          });
-                          if (!response.ok) throw new Error("Unable to confirm arrival.");
-                        } catch (e) {
-                          console.error("businessCheckIn error:", e);
-                        } finally {
-                          setCheckingIn(null);
-                        }
-                      }}
-                      style={{
-                        display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
-                        width: "100%", padding: "8px", borderRadius: "10px",
-                        background: isProcessing ? "rgba(58,125,68,0.3)" : "rgba(58,125,68,0.18)",
-                        border: "1px solid rgba(58,125,68,0.5)",
-                        color: "#7fd88a", fontSize: "0.72rem", fontWeight: 700,
-                        cursor: isProcessing ? "not-allowed" : "pointer",
-                      }}
-                    >
-                      <CheckCircle2 size={13} />
-                      {isProcessing ? "Confirming…" : "Confirm Guest Arrival"}
-                    </button>
-                  )}
+                  <BusinessCardExtras b={b} user={firebaseUser} />
                   {b.businessCheckedIn && b.status !== "completed" && (
                     <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "0.65rem", textAlign: "center" }}>
                       ✓ Arrival confirmed — waiting for guest to check in

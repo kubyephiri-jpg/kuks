@@ -129,7 +129,7 @@ export default function Auth() {
     if (!validateGuest()) return;
     setGLoading(true);
     try {
-      await createGuestAccount({ displayName: gName, email: gEmail.trim(), password: gPassword, phone: gPhone });
+      await createGuestAccount({ displayName: gName.charAt(0).toUpperCase() + gName.slice(1), email: gEmail.trim(), password: gPassword, phone: gPhone });
       navigate("/");
     } catch (e: any) {
       setGSubmitError(e?.message?.includes("email-already") ? "This email is already in use." : "Could not create account. Please try again.");
@@ -320,14 +320,14 @@ export default function Auth() {
                     <div>
                       <div style={inputWrapStyle}>
                         <User size={15} style={{ color: "rgba(255,255,255,0.5)" }} />
-                        <input data-testid="input-guest-name" style={inputStyle} placeholder="Full name" value={gName} onChange={(e) => setGName(e.target.value)} />
+                        <input data-testid="input-guest-name" style={inputStyle} placeholder="Full name" value={gName.charAt(0).toUpperCase() + gName.slice(1)} onChange={(e) => setGName(e.target.value)} />
                       </div>
                       <FieldError msg={gErrors.name} />
                     </div>
                     <div>
                       <div style={inputWrapStyle}>
                         <Mail size={15} style={{ color: "rgba(255,255,255,0.5)" }} />
-                        <input data-testid="input-guest-email" style={inputStyle} placeholder="Email" value={gEmail} onChange={(e) => setGEmail(e.target.value)} />
+                        <input data-testid="input-guest-email" style={inputStyle} placeholder="Email" value={gEmail.charAt(0).toUpperCase() + gEmail.slice(1)} onChange={(e) => setGEmail(e.target.value)} />
                       </div>
                       <FieldError msg={gErrors.email} />
                     </div>
@@ -404,14 +404,14 @@ export default function Auth() {
                     <div>
                       <div style={inputWrapStyle}>
                         <User size={15} style={{ color: "rgba(255,255,255,0.5)" }} />
-                        <input data-testid="input-owner-name" style={inputStyle} placeholder="Owner Full Name" value={bOwner} onChange={(e) => setBOwner(e.target.value)} />
+                        <input data-testid="input-owner-name" style={inputStyle} placeholder="Owner Full Name" value={bOwner.charAt(0).toUpperCase() + bOwner.slice(1)} onChange={(e) => setBOwner(e.target.value)} />
                       </div>
                       <FieldError msg={bErrors.owner} />
                     </div>
                     <div>
                       <div style={inputWrapStyle}>
                         <Mail size={15} style={{ color: "rgba(255,255,255,0.5)" }} />
-                        <input data-testid="input-business-email" style={inputStyle} placeholder="Business Email" value={bEmail} onChange={(e) => setBEmail(e.target.value)} />
+                        <input data-testid="input-business-email" style={inputStyle} placeholder="Business Email" value={bEmail.charAt(0).toUpperCase() + bEmail.slice(1)} onChange={(e) => setBEmail(e.target.value)} />
                       </div>
                       <FieldError msg={bErrors.email} />
                     </div>

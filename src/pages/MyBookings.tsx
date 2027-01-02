@@ -1,3 +1,5 @@
+import { bookingAction, cancelFee, cap } from "@/lib/cancel";
+import { isOpenRequest } from "@/lib/bookingExpiry";
 import { BACKEND_URL } from "@/lib/config";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
@@ -37,6 +39,7 @@ const tabs = [
   { key: "confirmed", label: "Accepted" },
   { key: "rejected", label: "Not available" },
   { key: "completed", label: "Completed" },
+  { key: "cancelled", label: "Cancelled" },
 ] as const;
 type Tab = typeof tabs[number]["key"];
 
@@ -44,6 +47,7 @@ function statusTab(status: BookingStatus): Tab {
   if (status === "confirmed") return "confirmed";
   if (status === "rejected") return "rejected";
   if (status === "completed") return "completed";
+  if ((status as string) === "cancelled") return "cancelled";
   return "pending";
 }
 
@@ -80,7 +84,9 @@ export default function MyBookings() {
       .finally(() => setSavingSeen(false));
   }, [selected, user]);
 
-  const grouped = useMemo(() => bookings.filter((booking) => statusTab(booking.status) === tab), [bookings, tab]);
+  const grouped = useMemo(() => bookings.filter((b) => statusTab(b.status) === tab
+    && (b.status !== "awaiting_business_response" || isOpenRequest(b as any))
+    && (b.status !== "awaiting_payment" || (b.checkIn ?? "") >= new Date().toLocaleDateString("en-CA"))), [bookings, tab]);
 
   if (!user) return <EmptyState message="Sign in to view your bookings." onBack={() => navigate("/auth")} />;
 
@@ -102,7 +108,7 @@ export default function MyBookings() {
               {tabs.map((item) => <button key={item.key} onClick={() => setTab(item.key)} style={{ flexShrink: 0, padding: "7px 13px", borderRadius: "10px", border: tab === item.key ? "none" : "1px solid rgba(255,255,255,0.12)", background: tab === item.key ? "#3a7d44" : "rgba(255,255,255,0.07)", color: tab === item.key ? "#fff" : "rgba(255,255,255,0.6)", fontSize: "0.72rem", fontWeight: 600, cursor: "pointer" }}>{item.label}</button>)}
             </div>
             <div className="px-4 flex flex-col gap-3">
-              {loading ? <div className="flex justify-center py-10"><Loader2 size={26} color="#7fd88a" className="animate-spin" /></div> : grouped.length === 0 ? <div className="glass-card text-center" style={{ padding: "32px 16px", borderRadius: "16px" }}><p style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.8rem" }}>No {tabs.find((item) => item.key === tab)?.label.toLowerCase()} bookings.</p></div> : grouped.map((booking) => <BookingCard key={booking.id} booking={booking} onOpen={() => { setSelectedId(booking.id); navigate(`/booking/${booking.id}`); }} />)}
+              {loading ? <div className="flex justify-center py-10"><Loader2 size={26} color="#7fd88a" className="animate-spin" /></div> : grouped.length === 0 ? <div className="glass-card text-center" style={{ padding: "32px 16px", borderRadius: "16px" }}><p style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.8rem" }}>No {tabs.find((item) => item.key === tab)?.label.toLowerCase()} bookings.</p></div> : grouped.map((booking) => <div key={booking.id}><BookingCard booking={booking} onOpen={() => { setSelectedId(booking.id); navigate(`/booking/${booking.id}`); }} /><CancelButton booking={booking} user={firebaseUser} /></div>)}
             </div>
           </>
         )}
@@ -110,6 +116,21 @@ export default function MyBookings() {
       <BottomNav />
     </div>
   );
+}
+
+function CancelButton({ booking, user }: { booking: Booking; user: ReturnType<typeof useAuth>["firebaseUser"] }) {
+  const [busy, setBusy] = useState(false);
+  if (!["awaiting_payment", "awaiting_business_response", "confirmed"].includes(booking.status) || booking.guestCheckedIn) return null;
+  const cancel = async () => {
+    const fee = cancelFee(booking);
+    const money = booking.status === "awaiting_payment" ? "" : fee ? ` This is a late cancellation: a fee of K${fee} is kept.` : " You get a full refund.";
+    if (!window.confirm(`Are you sure you want to cancel this booking?${money}`)) return;
+    setBusy(true);
+    try { await bookingAction(booking.id, "cancel", await user?.getIdToken()); }
+    catch (e) { window.alert((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  return <button onClick={cancel} disabled={busy} style={{ width: "100%", marginTop: 6, height: 36, borderRadius: 10, background: "rgba(224,90,90,0.12)", border: "1px solid rgba(224,90,90,0.35)", color: "#e05a5a", fontSize: "0.72rem", fontWeight: 700 }}>{busy ? "Cancelling…" : "Cancel booking"}</button>;
 }
 
 function BookingCard({ booking, onOpen }: { booking: Booking; onOpen: () => void }) {
@@ -206,6 +227,7 @@ function BookingDetail({ booking, firebaseUser, savingSeen, onBack }: { booking:
       <DetailRow label="Status" value={booking.status === "rejected" ? "Room not available — refunded in full" : booking.status.replaceAll("_", " ")} />
       <DetailRow label="Check-in" value={booking.checkIn ?? "—"} /><DetailRow label="Check-out" value={booking.checkOut ?? "—"} /><DetailRow label="Nights" value={String(booking.nights ?? "—")} /><DetailRow label="Total" value={`K${booking.totalPrice?.toLocaleString()} ZMW`} />
     </div>
+    <CancelButton booking={booking} user={firebaseUser} />
     {canConfirmArrival && <button onClick={confirmArrival} disabled={checkingIn} style={{ width: "100%", height: "44px", borderRadius: "12px", background: checkingIn ? "rgba(58,125,68,0.35)" : "#3a7d44", border: "none", color: "#fff", fontWeight: 700, cursor: checkingIn ? "not-allowed" : "pointer" }}>{checkingIn ? "Confirming…" : "Confirm My Arrival"}</button>}
     {booking.guestCheckedIn && <p style={{ color: "#7fd88a", fontSize: "0.7rem", textAlign: "center" }}>✓ Your arrival has been confirmed</p>}
     {checkInError && <p style={{ color: "#e05a5a", fontSize: "0.7rem", textAlign: "center" }}>{checkInError}</p>}
@@ -215,7 +237,7 @@ function BookingDetail({ booking, firebaseUser, savingSeen, onBack }: { booking:
       <label className="flex items-center gap-2" style={{ color: "#fff", fontSize: "0.75rem", marginBottom: "10px" }}><input type="checkbox" checked={form.hasChildren} onChange={(e) => setForm({ ...form, hasChildren: e.target.checked })} /> Travelling with children</label>
       <label style={{ display: "block", color: "rgba(255,255,255,0.65)", fontSize: "0.7rem", marginBottom: "5px" }}>Adults<input type="number" min={1} value={form.numAdults} onChange={(e) => setForm({ ...form, numAdults: Number(e.target.value) })} style={inputStyle} /></label>
       {form.hasChildren && <label style={{ display: "block", color: "rgba(255,255,255,0.65)", fontSize: "0.7rem", marginBottom: "5px" }}>Children<input type="number" min={0} value={form.numChildren} onChange={(e) => setForm({ ...form, numChildren: Number(e.target.value) })} style={inputStyle} /></label>}
-      <label style={{ display: "block", color: "rgba(255,255,255,0.65)", fontSize: "0.7rem", marginBottom: "8px" }}>Special requests<textarea value={form.specialRequests} onChange={(e) => setForm({ ...form, specialRequests: e.target.value })} style={{ ...inputStyle, height: "70px", paddingTop: "8px", resize: "vertical" }} /></label>
+      <label style={{ display: "block", color: "rgba(255,255,255,0.65)", fontSize: "0.7rem", marginBottom: "8px" }}>Special requests<textarea value={cap(form.specialRequests)} onChange={(e) => setForm({ ...form, specialRequests: e.target.value })} style={{ ...inputStyle, height: "70px", paddingTop: "8px", resize: "vertical" }} /></label>
       {error && <p style={{ color: "#e05a5a", fontSize: "0.7rem", marginBottom: "8px" }}>{error}</p>}
       <div className="flex gap-2"><button onClick={() => setEditing(false)} style={{ flex: 1, height: "40px", borderRadius: "10px", background: "rgba(255,255,255,0.07)", border: "none", color: "#fff", cursor: "pointer" }}>Cancel</button><button onClick={save} disabled={saving} style={{ flex: 1, height: "40px", borderRadius: "10px", background: "#3a7d44", border: "none", color: "#fff", fontWeight: 700, cursor: "pointer" }}>{saving ? "Saving…" : "Save changes"}</button></div>
     </div>}
