@@ -1,6 +1,7 @@
+import { useSettings } from "@/components/Brand";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
-import { addDoc, collection, doc, getDocs, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { addDoc, collection, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { ArrowLeft } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
@@ -53,6 +54,7 @@ const READY: Record<string, string[]> = {
 
 export function Support() {
   const { user } = useAuth();
+  const contacts = useSettings("support");
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const send = async () => {
@@ -69,6 +71,7 @@ export function Support() {
       <textarea rows={5} style={field} value={text} placeholder="Type your message" onChange={(e) => setText(e.target.value)} />
       <button style={button} onClick={send}>Send to admin</button>
       {note && <p>{note}</p>}
+      {(contacts.email || contacts.phone) && <p style={{ opacity: 0.7 }}>Or reach us: {[contacts.email, contacts.phone].filter(Boolean).join(" · ")}</p>}
     </Page>
   );
 }
@@ -79,69 +82,3 @@ export function About() {
   return <Page title="About Zambia Kuchalo"><p style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{text || "Information coming soon."}</p></Page>;
 }
 
-const GROUPS = [["guest", "Clients"], ["business", "Businesses"], ["contributor", "Contributors"]];
-
-export function Admin() {
-  const { user, signOut } = useAuth();
-  const [tab, setTab] = useState("Send");
-  const [role, setRole] = useState("guest");
-  const [people, setPeople] = useState<any[]>([]);
-  const [to, setTo] = useState("all");
-  const [text, setText] = useState("");
-  const [about, setAbout] = useState("");
-  const [support, setSupport] = useState<any[]>([]);
-  const [note, setNote] = useState("");
-  const isAdmin = (user?.role as string) === "admin";
-
-  useEffect(() => {
-    if (!isAdmin) return;
-    getDocs(collection(db, "users")).then((s) => setPeople(s.docs.map((d) => ({ ...d.data(), uid: d.id })))).catch(console.error);
-    const a = onSnapshot(doc(db, "settings", "about"), (s) => setAbout(s.data()?.text ?? ""), console.error);
-    const b = onSnapshot(collection(db, "support"), (s) => setSupport(s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }) as any)
-      .sort((x, y) => y.createdAt.toMillis() - x.createdAt.toMillis())), console.error);
-    return () => { a(); b(); };
-  }, [isAdmin]);
-
-  if (!isAdmin) return <Page title="Admin"><p>Sign in with the admin account.</p></Page>;
-  const run = (work: Promise<unknown>, done: string) => work.then(() => setNote(done)).catch((e) => setNote(e.message));
-  const send = () => {
-    if (!text.trim()) return;
-    const person = people.find((p) => p.uid === to);
-    run(addDoc(collection(db, "messages"), { to: to === "all" ? `all_${role}` : to, toName: person ? nameOf(person) : "", text: text.trim(), createdAt: serverTimestamp() }).then(() => setText("")), "Sent");
-  };
-
-  return (
-    <Page title="Zambia Kuchalo Admin">
-      <div style={{ display: "flex", gap: 6 }}>
-        {["Send", "Support", "About"].map((t) => <button key={t} onClick={() => { setTab(t); setNote(""); }} style={{ ...button, flex: 1, opacity: tab === t ? 1 : 0.5 }}>{t}</button>)}
-      </div>
-      {tab !== "About" && (
-        <div style={{ display: "flex", gap: 6 }}>
-          {GROUPS.map(([key, label]) => <button key={key} onClick={() => { setRole(key); setTo("all"); }} style={{ ...box, flex: 1, padding: 8, color: "#fff", borderColor: role === key ? "#7fd88a" : undefined }}>{label}</button>)}
-        </div>
-      )}
-      {tab === "Send" && <>
-        <select style={field} value={to} onChange={(e) => setTo(e.target.value)}>
-          <option value="all">Everyone in this group (notification)</option>
-          {people.filter((p) => p.role === role).map((p) => <option key={p.uid} value={p.uid}>{nameOf(p)}</option>)}
-        </select>
-        <textarea rows={6} style={field} value={text} placeholder="Message" onChange={(e) => setText(e.target.value)} />
-        <button style={button} onClick={send}>Send</button>
-      </>}
-      {tab === "Support" && support.filter((s) => s.role === role).map((s) => (
-        <div key={s.id} style={box}>
-          <strong>{s.fromName}</strong> <small style={{ opacity: 0.6 }}>{s.email}</small>
-          <p style={{ whiteSpace: "pre-wrap", margin: "6px 0" }}>{s.text}</p>
-          <small style={{ opacity: 0.5 }}>{when(s.createdAt)}</small>
-          <button style={{ ...button, display: "block", marginTop: 8 }} onClick={() => { setTo(s.fromUid); setTab("Send"); }}>Reply</button>
-        </div>
-      ))}
-      {tab === "About" && <>
-        <textarea rows={12} style={field} value={about} onChange={(e) => setAbout(e.target.value)} />
-        <button style={button} onClick={() => run(setDoc(doc(db, "settings", "about"), { text: about }), "Saved")}>Save</button>
-      </>}
-      {note && <p>{note}</p>}
-      <button style={{ ...button, background: "#8a1f2d" }} onClick={() => { if (window.confirm("Are you sure you want to log out?")) signOut().then(() => window.location.assign("/")); }}>Log out</button>
-    </Page>
-  );
-}

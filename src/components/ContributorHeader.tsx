@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/Brand";
 import { useInbox } from "@/lib/inbox";
 import { useLocation } from "wouter";
 import { Bell } from "lucide-react";
@@ -12,6 +13,7 @@ export default function ContributorHeader() {
     >
       <div className="flex items-center justify-between">
         <div>
+          <BrandLogo>
           <div className="flex items-baseline gap-1">
             <span className="logo-font text-white leading-none" style={{ fontSize: "2.1rem", lineHeight: 1.1 }}>
               Zambia
@@ -25,6 +27,7 @@ export default function ContributorHeader() {
             alt=""
             style={{ display: "block", width: "200px", marginTop: "-8px", pointerEvents: "none", filter: "drop-shadow(0 0 1px rgba(255,255,255,0.6))" }}
           />
+          </BrandLogo>
         </div>
 
         <div style={{ position: "relative" }}>

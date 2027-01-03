@@ -1,4 +1,5 @@
-import { Inbox, Support, About, Admin } from "@/pages/Extra";
+import { Inbox, Support, About } from "@/pages/Extra";
+import Admin from "@/pages/Admin";
 import { useEffect } from "react";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

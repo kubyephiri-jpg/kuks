@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/Brand";
 import { useInbox } from "@/lib/inbox";
 import { Bell } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -32,6 +33,7 @@ export default function Header() {
     >
       <div className="flex items-center justify-between">
         <div>
+          <BrandLogo>
           <div className="flex items-baseline gap-1">
             <span
               className="logo-font text-white leading-none"
@@ -51,6 +53,7 @@ export default function Header() {
             alt=""
             style={{ display: "block", width: "200px", marginTop: "-8px", pointerEvents: "none", filter: "drop-shadow(0 0 1px rgba(255,255,255,0.6))" }}
           />
+          </BrandLogo>
         </div>
 
         <div style={{ position: "relative" }}>
