@@ -7,7 +7,7 @@ import { bookingAction } from "@/lib/cancel";
 export default function BusinessCancelAlert({ bookings, user }: { bookings: any[]; user: { getIdToken: () => Promise<string> } | null }) {
   const [closed, setClosed] = useState<string[]>([]);
   const item = bookings.find((b) => b.status === "cancelled" && b.businessSeenCancel === false && !closed.includes(b.id));
-  useEffect(() => (item ? playSound("bcancel") : undefined), [item?.id]);
+  useEffect(() => (item ? playSound("cancel") : undefined), [item?.id]);
   if (!item) return null;
   return createPortal(
     <div style={{ position: "fixed", inset: 0, zIndex: 10500, background: "rgba(0,0,0,0.8)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>

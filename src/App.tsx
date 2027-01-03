@@ -1,3 +1,4 @@
+import { Inbox, Support, About, Admin } from "@/pages/Extra";
 import { useEffect } from "react";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -55,7 +56,8 @@ function AnimatedRoutes() {
     // users stay on guest-facing routes instead of being bounced back.
     if (previewingAsGuest) return;
     if (location !== "/") return;
-    if (user.role === "business") navigate("/business/dashboard");
+    if ((user.role as string) === "admin") navigate("/admin");
+    else if (user.role === "business") navigate("/business/dashboard");
     else if (user.role === "contributor") navigate("/contributor");
   }, [loading, user, location, navigate, previewingAsGuest]);
 
@@ -107,7 +109,17 @@ function AnimatedRoutes() {
           <Route path="/contributor/upload/:placeSlug/:categorySlug" component={ContributorCategoryUpload} />
           <Route path="/contributor/profile" component={ContributorProfile} />
           <Route path="/contributor/personal-info" component={ContributorPersonalInfo} />
-          <Route component={NotFound} />
+          <Route path="/notifications" component={Inbox} />
+        <Route path="/business/notifications" component={Inbox} />
+        <Route path="/business/messages" component={Inbox} />
+        <Route path="/contributor/notifications" component={Inbox} />
+        <Route path="/contributor/messages" component={Inbox} />
+        <Route path="/support" component={Support} />
+        <Route path="/business/support" component={Support} />
+        <Route path="/contributor/support" component={Support} />
+        <Route path="/about" component={About} />
+        <Route path="/admin" component={Admin} />
+        <Route component={NotFound} />
         </Switch>
       </motion.div>
     </AnimatePresence>

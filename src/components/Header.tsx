@@ -1,3 +1,4 @@
+import { useInbox } from "@/lib/inbox";
 import { Bell } from "lucide-react";
 import { useEffect, useState } from "react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
@@ -6,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase";
 
 export default function Header() {
+  const inbox = useInbox();
   const { user } = useAuth();
   const [, navigate] = useLocation();
   const [unreadCount, setUnreadCount] = useState(0);
@@ -56,13 +58,13 @@ export default function Header() {
             data-testid="button-notification"
             className="glass-card flex items-center justify-center"
             style={{ width: "38px", height: "38px", borderRadius: "50%" }}
-            onClick={() => navigate("/my-bookings")}
+            onClick={() => navigate(unreadCount > 0 && !inbox.unread ? "/my-bookings" : "/notifications")}
           >
             <Bell size={16} className="text-white" />
           </button>
-          {unreadCount > 0 && (
+          {unreadCount + inbox.unread > 0 && (
             <span style={{ position: "absolute", top: "-4px", right: "-5px", minWidth: "16px", height: "16px", padding: "0 4px", borderRadius: "10px", background: "#c8102e", border: "1.5px solid #000", color: "#fff", fontSize: "0.58rem", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              {unreadCount > 99 ? "99+" : unreadCount}
+              {unreadCount + inbox.unread > 99 ? "99+" : unreadCount + inbox.unread}
             </span>
           )}
         </div>

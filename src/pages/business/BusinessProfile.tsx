@@ -1,3 +1,4 @@
+import { useInbox } from "@/lib/inbox";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Camera, ChevronRight, LogOut, Building2, BedDouble, LayoutGrid, Clock, Bell, Wallet, HelpCircle, Eye } from "lucide-react";
@@ -10,12 +11,13 @@ const CARDS = [
   { icon: BedDouble, label: "Add Room Type", path: "/business/add-room" },
   { icon: LayoutGrid, label: "Manage Rooms", path: "/business/manage-rooms" },
   { icon: Clock, label: "Opening Hours", path: "/business/opening-hours" },
-  { icon: Bell, label: "Notifications", path: null },
+  { icon: Bell, label: "Notifications", path: "/business/notifications" },
   { icon: Wallet, label: "Payout Details", path: null },
-  { icon: HelpCircle, label: "Help & Support", path: null },
+  { icon: HelpCircle, label: "Help & Support", path: "/business/support" },
 ];
 
 export default function BusinessProfile() {
+  const { unread } = useInbox();
   const { user, signOut, togglePreview } = useAuth();
   const [, navigate] = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -95,6 +97,7 @@ export default function BusinessProfile() {
                 <Icon size={17} style={{ color: "#3a7d44" }} />
                 <span style={{ color: "#fff", fontSize: "0.85rem", fontWeight: 600 }}>{label}</span>
               </div>
+              {label === "Notifications" && unread > 0 && <span style={{ marginLeft: "auto", marginRight: 8, padding: "0 7px", borderRadius: 10, background: "#c8102e", color: "#fff", fontSize: "0.65rem" }}>{unread}</span>}
               <ChevronRight size={16} style={{ color: "rgba(255,255,255,0.3)" }} />
             </button>
           ))}

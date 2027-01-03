@@ -13,11 +13,11 @@ import { db } from "@/lib/firebase";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 
 const SETTINGS_ITEMS = [
-  { icon: Bell, label: "Notifications" },
+  { icon: Bell, label: "Notifications", path: "/contributor/notifications" },
   { icon: Globe, label: "Language", value: "English" },
   { icon: Lock, label: "Security & Privacy" },
-  { icon: HelpCircle, label: "Help & Support" },
-  { icon: Info, label: "About Zambia Kuchalo" },
+  { icon: HelpCircle, label: "Help & Support", path: "/contributor/support" },
+  { icon: Info, label: "About Zambia Kuchalo", path: "/about" },
 ];
 
 export default function ContributorProfile() {
@@ -220,10 +220,11 @@ export default function ContributorProfile() {
           className="px-4 mb-4"
         >
           <div className="glass-card overflow-hidden" style={{ borderRadius: "16px" }}>
-            {SETTINGS_ITEMS.map(({ icon: Icon, label, value }, i) => (
+            {SETTINGS_ITEMS.map(({ icon: Icon, label, value, path }, i) => (
               <button
                 key={label}
                 data-testid={`setting-${label.toLowerCase().replace(/\s+/g, "-")}`}
+                onClick={() => path && navigate(path)}
                 className="flex items-center justify-between w-full active:opacity-60 transition-opacity"
                 style={{
                   padding: "14px 16px", background: "none", border: "none",

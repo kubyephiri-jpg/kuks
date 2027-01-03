@@ -1,3 +1,4 @@
+import { useInbox } from "@/lib/inbox";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Camera, ChevronRight, Loader2, LogOut, User, Briefcase, Bookmark, Heart, Clock, Bell, Globe, Lock, HelpCircle, Info, UserPlus, Settings, BookOpen } from "lucide-react";
@@ -14,20 +15,15 @@ const SETTINGS_ITEMS = [
   { icon: Bookmark, label: "Saved Destinations" },
   { icon: Heart, label: "Favorites" },
   { icon: Clock, label: "Travel History" },
-  { icon: Bell, label: "Notifications" },
+  { icon: Bell, label: "Notifications", path: "/notifications" },
   { icon: Globe, label: "Language" },
   { icon: Lock, label: "Security & Privacy" },
-  { icon: HelpCircle, label: "Help & Support" },
-  { icon: Info, label: "About Zambia Kuchalo" },
-];
-
-const ACCOUNT_ITEMS = [
-  { icon: UserPlus, label: "Create Contributor Account" },
-  { icon: Settings, label: "Become a Contributor" },
-  { icon: BookOpen, label: "Contributor Guidelines" },
+  { icon: HelpCircle, label: "Help & Support", path: "/support" },
+  { icon: Info, label: "About Zambia Kuchalo", path: "/about" },
 ];
 
 export default function Profile() {
+  const { unread } = useInbox();
   const { user, signOut, refreshUser } = useAuth();
   const [, navigate] = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -126,14 +122,6 @@ export default function Profile() {
               <p style={{ color: "#fff", fontSize: "1rem", fontWeight: 700 }}>{user?.displayName ?? "Guest"}</p>
               <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.72rem" }}>{user?.email ?? ""}</p>
             </div>
-            <button
-              data-testid="button-edit-profile"
-              className="glass-card flex items-center gap-1.5"
-              style={{ padding: "7px 12px", borderRadius: "10px", fontSize: "0.7rem", color: "rgba(255,255,255,0.8)" }}
-            >
-              <Settings size={12} />
-              Edit Profile
-            </button>
           </div>
         </div>
 
@@ -159,33 +147,7 @@ export default function Profile() {
                   <Icon size={16} style={{ color: "#3a7d44" }} />
                   <span style={{ color: "rgba(255,255,255,0.85)", fontSize: "0.8rem" }}>{label}</span>
                 </div>
-                <ChevronRight size={15} style={{ color: "rgba(255,255,255,0.3)" }} />
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Account section */}
-        <div className="px-4 mb-3">
-          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.72rem", fontWeight: 600, marginBottom: "8px", letterSpacing: "0.05em", textTransform: "uppercase" }}>
-            Account
-          </p>
-          <div className="glass-card overflow-hidden" style={{ borderRadius: "16px" }}>
-            {ACCOUNT_ITEMS.map(({ icon: Icon, label }, i) => (
-              <button
-                key={label}
-                data-testid={`account-${label.toLowerCase().replace(/\s+/g, "-")}`}
-                className="flex items-center justify-between w-full"
-                style={{
-                  padding: "13px 16px", background: "none", border: "none",
-                  borderBottom: i < ACCOUNT_ITEMS.length - 1 ? "1px solid rgba(255,255,255,0.07)" : "none",
-                  cursor: "pointer",
-                }}
-              >
-                <div className="flex items-center gap-3">
-                  <Icon size={16} style={{ color: "#3a7d44" }} />
-                  <span style={{ color: "rgba(255,255,255,0.85)", fontSize: "0.8rem" }}>{label}</span>
-                </div>
+                {label === "Notifications" && unread > 0 && <span style={{ marginLeft: "auto", marginRight: 8, padding: "0 7px", borderRadius: 10, background: "#c8102e", color: "#fff", fontSize: "0.65rem" }}>{unread}</span>}
                 <ChevronRight size={15} style={{ color: "rgba(255,255,255,0.3)" }} />
               </button>
             ))}
